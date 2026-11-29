@@ -1,14 +1,13 @@
-import { emprunts, equipements } from "@/lib/donnees";
-import { calculerDisponibilite } from "@/lib/regles";
+import { lireEquipements } from "@/lib/requetes";
 import Catalogue from "./components/Catalogue";
 
-// Accueil / catalogue : composant serveur qui prépare les données,
-// puis les passe en props au composant client Catalogue.
-export default function Accueil() {
-  const equipementsAvecDispo = equipements.map((e) => ({
-    ...e,
-    disponible: calculerDisponibilite(e, emprunts),
-  }));
+// Les données changent souvent : la page est recalculée à chaque visite
+export const dynamic = "force-dynamic";
+
+// Accueil / catalogue : composant serveur qui lit la base avec Prisma,
+// puis passe les données en props au composant client Catalogue.
+export default async function Accueil() {
+  const equipements = await lireEquipements();
 
   return (
     <div className="flex flex-col gap-6">
@@ -18,7 +17,7 @@ export default function Accueil() {
           Consultez le matériel informatique offert par le service de prêt et sa disponibilité.
         </p>
       </div>
-      <Catalogue equipements={equipementsAvecDispo} />
+      <Catalogue equipements={equipements} />
     </div>
   );
 }
