@@ -6,8 +6,8 @@ const technologies = [
   { nom: "Next.js (App Router)", role: "Pages, navigation et composants serveur" },
   { nom: "React et TypeScript", role: "Composants, props, état et formulaires" },
   { nom: "Tailwind CSS", role: "Mise en forme et affichage adaptable" },
-  { nom: "Prisma", role: "Accès à la base de données (séance 2)" },
-  { nom: "GitHub et Vercel", role: "Code source et mise en ligne (séance 3)" },
+  { nom: "Prisma et PostgreSQL", role: "Accès à la base de données hébergée (Server Actions)" },
+  { nom: "GitHub et Vercel", role: "Code source et mise en ligne" },
 ];
 
 export default function APropos() {
