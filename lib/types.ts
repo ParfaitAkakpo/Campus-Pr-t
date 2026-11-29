@@ -1,19 +1,21 @@
-// Les deux types de données de CampusPrêt.
-// À la séance 2, Prisma générera des types équivalents à partir du schéma.
+// Les types Equipement et Emprunt viennent maintenant du client Prisma,
+// qui les génère à partir de prisma/schema.prisma.
+import type { Equipement, Emprunt } from "../generated/prisma/client";
+export type { Equipement, Emprunt };
 
-export type Equipement = {
-  id: number;
-  nom: string;
-  categorie: string;
-  description: string | null; // facultative
-  quantiteTotale: number;
+// Un équipement avec sa disponibilité calculée (RG-02) et son nombre de prêts actifs
+export type EquipementAvecDispo = Equipement & {
+  disponible: number;
+  pretsActifs: number;
 };
 
-export type Emprunt = {
-  id: number;
-  nomEtudiant: string;
-  courrielEtudiant: string;
-  dateEmprunt: string; // format AAAA-MM-JJ
-  dateRetour: string | null; // null tant que le prêt est actif
-  equipementId: number; // clé étrangère vers Equipement
+// Un emprunt avec l'équipement concerné (relation chargée avec include)
+export type EmpruntAvecEquipement = Emprunt & {
+  equipement: Equipement;
+};
+
+// Réponse renvoyée par les Server Actions, affichée avec le composant Message.
+export type Resultat = {
+  type: "succes" | "erreur";
+  texte: string;
 };

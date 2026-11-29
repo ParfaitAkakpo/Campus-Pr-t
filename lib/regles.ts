@@ -55,7 +55,7 @@ export function peutSupprimer(equipementId: number, emprunts: Emprunt[]): boolea
   return !emprunts.some((e) => e.equipementId === equipementId);
 }
 
-// Date du jour au format AAAA-MM-JJ.
-export function aujourdhui(): string {
-  return new Date().toISOString().slice(0, 10);
+// Affiche une date au format AAAA-MM-JJ.
+export function formaterDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
