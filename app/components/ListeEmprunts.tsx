@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import type { Emprunt, Equipement } from "@/lib/types";
-import { estActif } from "@/lib/regles";
+import type { EmpruntAvecEquipement } from "@/lib/types";
+import { estActif, formaterDate } from "@/lib/regles";
 
 type Props = {
-  emprunts: Emprunt[];
-  equipements: Equipement[];
-  onRetourner: (emprunt: Emprunt) => void;
+  emprunts: EmpruntAvecEquipement[]; // chaque emprunt arrive avec son équipement (include)
+  enCours: boolean; // désactive les boutons pendant un retour
+  onRetourner: (emprunt: EmpruntAvecEquipement) => void;
 };
 
 type Filtre = "tous" | "actifs" | "retournes";
 
-export default function ListeEmprunts({ emprunts, equipements, onRetourner }: Props) {
+export default function ListeEmprunts({ emprunts, enCours, onRetourner }: Props) {
   const [filtre, setFiltre] = useState<Filtre>("tous");
 
   const empruntsAffiches = emprunts.filter((e) => {
@@ -20,10 +20,6 @@ export default function ListeEmprunts({ emprunts, equipements, onRetourner }: Pr
     if (filtre === "retournes") return !estActif(e);
     return true;
   });
-
-  function nomEquipement(id: number) {
-    return equipements.find((e) => e.id === id)?.nom ?? "Équipement inconnu";
-  }
 
   const boutons: { valeur: Filtre; texte: string }[] = [
     { valeur: "tous", texte: "Tous" },
@@ -59,22 +55,28 @@ export default function ListeEmprunts({ emprunts, equipements, onRetourner }: Pr
           {empruntsAffiches.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
               <div>
-                <p className="font-medium">{nomEquipement(e.equipementId)}</p>
+                <p className="font-medium">{e.equipement.nom}</p>
                 <p className="text-sm text-gray-600">
                   {e.nomEtudiant} - {e.courrielEtudiant}
                 </p>
-                <p className="text-xs text-gray-500">Emprunté le {e.dateEmprunt}</p>
+                <p className="text-xs text-gray-500">Emprunté le {formaterDate(e.dateEmprunt)}</p>
               </div>
 
-              {estActif(e) ? (
+              {e.dateRetour === null ? (
                 <div className="flex items-center gap-3">
                   <span className="rounded-full bg-green-100 px-3 py-1 text-sm text-green-800">Actif</span>
-                  <button onClick={() => onRetourner(e)} className="rounded-md bg-blue-700 px-3 py-1 text-sm text-white hover:bg-blue-800">
+                  <button
+                    onClick={() => onRetourner(e)}
+                    disabled={enCours}
+                    className="rounded-md bg-blue-700 px-3 py-1 text-sm text-white hover:bg-blue-800 disabled:opacity-50"
+                  >
                     Retourner
                   </button>
                 </div>
               ) : (
-                <span className="rounded-full bg-gray-200 px-3 py-1 text-sm text-gray-700">Retourné le {e.dateRetour}</span>
+                <span className="rounded-full bg-gray-200 px-3 py-1 text-sm text-gray-700">
+                  Retourné le {formaterDate(e.dateRetour)}
+                </span>
               )}
             </li>
           ))}

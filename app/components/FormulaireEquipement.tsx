@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { Equipement } from "@/lib/types";
 import { validerEquipement } from "@/lib/regles";
 
@@ -14,7 +14,7 @@ export type DonneesEquipement = {
 type Props = {
   equipementAModifier: Equipement | null; // null = mode ajout
   pretsActifs: number; // pour la règle RG-07 en modification
-  onEnregistrer: (donnees: DonneesEquipement) => void;
+  onEnregistrer: (donnees: DonneesEquipement) => Promise<boolean>; // true si la base a accepté
   onAnnuler: () => void;
   onErreur: (message: string) => void; // le message est affiché par le parent
 };
@@ -25,6 +25,8 @@ export default function FormulaireEquipement({ equipementAModifier, pretsActifs,
   const [categorie, setCategorie] = useState(equipementAModifier?.categorie ?? "");
   const [description, setDescription] = useState(equipementAModifier?.description ?? "");
   const [quantite, setQuantite] = useState(String(equipementAModifier?.quantiteTotale ?? 1));
+
+  const [enCours, startTransition] = useTransition(); // true pendant l'envoi au serveur
 
   const enModification = equipementAModifier !== null;
 
@@ -38,21 +40,23 @@ export default function FormulaireEquipement({ equipementAModifier, pretsActifs,
       quantiteTotale: Number(quantite),
     };
 
+    // Vérification immédiate dans le navigateur (le serveur vérifie encore avant d'écrire)
     const message = validerEquipement(donnees, enModification ? pretsActifs : 0);
     if (message) {
       onErreur(message);
       return;
     }
 
-    onEnregistrer(donnees);
-
-    if (!enModification) {
-      // on vide le formulaire après un ajout
-      setNom("");
-      setCategorie("");
-      setDescription("");
-      setQuantite("1");
-    }
+    startTransition(async () => {
+      const reussi = await onEnregistrer(donnees);
+      if (reussi && !enModification) {
+        // on vide le formulaire après un ajout réussi
+        setNom("");
+        setCategorie("");
+        setDescription("");
+        setQuantite("1");
+      }
+    });
   }
 
   const champ = "w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200";
@@ -82,8 +86,8 @@ export default function FormulaireEquipement({ equipementAModifier, pretsActifs,
       </label>
 
       <div className="flex gap-2">
-        <button type="submit" className="rounded-md bg-blue-700 px-4 py-2 text-white hover:bg-blue-800">
-          {enModification ? "Enregistrer" : "Ajouter"}
+        <button type="submit" disabled={enCours} className="rounded-md bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50">
+          {enCours ? "Enregistrement..." : enModification ? "Enregistrer" : "Ajouter"}
         </button>
         {enModification && (
           <button type="button" onClick={onAnnuler} className="rounded-md border border-gray-300 px-4 py-2 hover:bg-gray-100">

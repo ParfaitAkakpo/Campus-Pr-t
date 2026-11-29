@@ -1,44 +1,42 @@
 "use client";
 
-import { useState } from "react";
-import type { Equipement, Emprunt } from "@/lib/types";
-import { calculerDisponibilite, compterActifs, peutSupprimer } from "@/lib/regles";
+import { useState, useTransition } from "react";
+import type { Equipement, EquipementAvecDispo, Resultat } from "@/lib/types";
+import { creerEquipement, modifierEquipement, supprimerEquipement } from "../actions";
 import CarteEquipement from "./CarteEquipement";
 import FormulaireEquipement, { type DonneesEquipement } from "./FormulaireEquipement";
 import Message from "./Message";
 
 type Props = {
-  equipementsInitiaux: Equipement[];
-  emprunts: Emprunt[];
+  equipements: EquipementAvecDispo[]; // lus dans la base par la page (Prisma)
 };
 
-// Séance 1 : la liste est gardée dans l'état local (pas encore de base de données).
-export default function GestionEquipements({ equipementsInitiaux, emprunts }: Props) {
-  const [equipements, setEquipements] = useState(equipementsInitiaux);
+export default function GestionEquipements({ equipements }: Props) {
   const [enModification, setEnModification] = useState<Equipement | null>(null);
-  const [message, setMessage] = useState<{ type: "succes" | "erreur"; texte: string } | null>(null);
+  const [message, setMessage] = useState<Resultat | null>(null);
+  const [enCours, startTransition] = useTransition(); // true pendant qu'une Server Action s'exécute
 
-  function enregistrer(donnees: DonneesEquipement) {
-    if (enModification) {
-      setEquipements(equipements.map((e) => (e.id === enModification.id ? { ...e, ...donnees } : e)));
-      setMessage({ type: "succes", texte: `« ${donnees.nom} » a été modifié.` });
-      setEnModification(null);
-    } else {
-      const nouvelId = Math.max(0, ...equipements.map((e) => e.id)) + 1;
-      setEquipements([...equipements, { id: nouvelId, ...donnees }]);
-      setMessage({ type: "succes", texte: `« ${donnees.nom} » a été ajouté.` });
-    }
+  // Appelée par le formulaire. Retourne true si l'enregistrement a réussi.
+  async function enregistrer(donnees: DonneesEquipement): Promise<boolean> {
+    const resultat = enModification
+      ? await modifierEquipement(enModification.id, donnees)
+      : await creerEquipement(donnees);
+
+    setMessage(resultat);
+    if (resultat.type === "succes") setEnModification(null);
+    return resultat.type === "succes";
   }
 
   function supprimer(equipement: Equipement) {
-    if (!peutSupprimer(equipement.id, emprunts)) {
-      setMessage({ type: "erreur", texte: `Impossible de supprimer « ${equipement.nom} » : il a un historique de prêts.` });
-      return;
-    }
     if (!confirm(`Supprimer « ${equipement.nom} » ?`)) return;
-    setEquipements(equipements.filter((e) => e.id !== equipement.id));
-    setMessage({ type: "succes", texte: `« ${equipement.nom} » a été supprimé.` });
+    startTransition(async () => {
+      setMessage(await supprimerEquipement(equipement.id));
+    });
   }
+
+  const pretsActifs = enModification
+    ? (equipements.find((e) => e.id === enModification.id)?.pretsActifs ?? 0)
+    : 0;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -46,7 +44,7 @@ export default function GestionEquipements({ equipementsInitiaux, emprunts }: Pr
         <FormulaireEquipement
           key={enModification?.id ?? "ajout"} // remet le formulaire à zéro quand on change d'équipement
           equipementAModifier={enModification}
-          pretsActifs={enModification ? compterActifs(enModification.id, emprunts) : 0}
+          pretsActifs={pretsActifs}
           onEnregistrer={enregistrer}
           onAnnuler={() => setEnModification(null)}
           onErreur={(texte) => setMessage({ type: "erreur", texte })}
@@ -55,11 +53,13 @@ export default function GestionEquipements({ equipementsInitiaux, emprunts }: Pr
       </div>
 
       {equipements.length === 0 ? (
-        <p className="text-gray-500">Aucun équipement enregistré.</p>
+        <p className="rounded-md border border-dashed border-gray-300 p-6 text-center text-gray-500">
+          Aucun équipement enregistré. Ajoutez-en un avec le formulaire.
+        </p>
       ) : (
         <div className="grid content-start gap-4 sm:grid-cols-2">
           {equipements.map((e) => (
-            <CarteEquipement key={e.id} equipement={e} disponible={calculerDisponibilite(e, emprunts)}>
+            <CarteEquipement key={e.id} equipement={e} disponible={e.disponible}>
               <button
                 onClick={() => {
                   setEnModification(e);
@@ -71,7 +71,8 @@ export default function GestionEquipements({ equipementsInitiaux, emprunts }: Pr
               </button>
               <button
                 onClick={() => supprimer(e)}
-                className="rounded-md border border-red-400 px-3 py-1 text-sm text-red-700 hover:bg-red-50"
+                disabled={enCours}
+                className="rounded-md border border-red-400 px-3 py-1 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
               >
                 Supprimer
               </button>

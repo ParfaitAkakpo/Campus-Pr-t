@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { Equipement } from "@/lib/types";
 import { validerEmprunt } from "@/lib/regles";
 
 type Props = {
   equipements: (Equipement & { disponible: number })[];
-  onEmprunter: (donnees: { equipementId: number; nomEtudiant: string; courrielEtudiant: string }) => void;
+  onEmprunter: (donnees: { equipementId: number; nomEtudiant: string; courrielEtudiant: string }) => Promise<boolean>;
   onErreur: (message: string) => void; // le message est affiché par le parent
 };
 
@@ -14,6 +14,7 @@ export default function FormulaireEmprunt({ equipements, onEmprunter, onErreur }
   const [equipementId, setEquipementId] = useState("");
   const [nomEtudiant, setNomEtudiant] = useState("");
   const [courrielEtudiant, setCourrielEtudiant] = useState("");
+  const [enCours, startTransition] = useTransition(); // true pendant l'envoi au serveur
 
   function gererEnvoi(evenement: React.FormEvent<HTMLFormElement>) {
     evenement.preventDefault();
@@ -24,15 +25,24 @@ export default function FormulaireEmprunt({ equipements, onEmprunter, onErreur }
       return;
     }
 
+    // Vérification immédiate dans le navigateur (le serveur vérifie encore avant d'écrire)
     const message = validerEmprunt({ nomEtudiant, courrielEtudiant }, equipement.disponible);
     if (message) {
       onErreur(message);
       return;
     }
 
-    onEmprunter({ equipementId: equipement.id, nomEtudiant: nomEtudiant.trim(), courrielEtudiant: courrielEtudiant.trim() });
-    setNomEtudiant("");
-    setCourrielEtudiant("");
+    startTransition(async () => {
+      const reussi = await onEmprunter({
+        equipementId: equipement.id,
+        nomEtudiant: nomEtudiant.trim(),
+        courrielEtudiant: courrielEtudiant.trim(),
+      });
+      if (reussi) {
+        setNomEtudiant("");
+        setCourrielEtudiant("");
+      }
+    });
   }
 
   const champ = "w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200";
@@ -63,8 +73,8 @@ export default function FormulaireEmprunt({ equipements, onEmprunter, onErreur }
         <input type="email" value={courrielEtudiant} onChange={(e) => setCourrielEtudiant(e.target.value)} placeholder="nom@cegep.ca" className={champ} />
       </label>
 
-      <button type="submit" className="self-start rounded-md bg-blue-700 px-4 py-2 text-white hover:bg-blue-800">
-        Enregistrer le prêt
+      <button type="submit" disabled={enCours} className="self-start rounded-md bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50">
+        {enCours ? "Enregistrement..." : "Enregistrer le prêt"}
       </button>
       <p className="text-xs text-gray-500">Un prêt porte sur une seule unité. La date d&apos;emprunt est celle du jour.</p>
     </form>
