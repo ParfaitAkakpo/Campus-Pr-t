@@ -1,0 +1,31 @@
+// Schéma Prisma de CampusPrêt
+// Relation 1:n : un équipement a zéro ou plusieurs emprunts,
+// un emprunt concerne un seul équipement.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Equipement {
+  id             Int       @id @default(autoincrement())
+  nom            String
+  categorie      String
+  description    String? // facultative
+  quantiteTotale Int // au moins 1 (vérifié dans lib/regles.ts)
+  emprunts       Emprunt[] // côté « plusieurs » de la relation
+}
+
+model Emprunt {
+  id               Int        @id @default(autoincrement())
+  nomEtudiant      String
+  courrielEtudiant String
+  dateEmprunt      DateTime   @default(now())
+  dateRetour       DateTime? // null tant que le prêt est actif
+  equipementId     Int // clé étrangère
+  equipement       Equipement @relation(fields: [equipementId], references: [id], onDelete: Restrict)
+}
