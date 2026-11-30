@@ -57,5 +57,7 @@ export function peutSupprimer(equipementId: number, emprunts: Emprunt[]): boolea
 
 // Affiche une date au format AAAA-MM-JJ.
 export function formaterDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  // Date à l'heure du Québec (AAAA-MM-JJ). toISOString() donnerait l'heure UTC :
+  // un prêt fait en soirée afficherait la date du lendemain.
+  return new Date(date).toLocaleDateString("fr-CA", { timeZone: "America/Toronto" });
 }
