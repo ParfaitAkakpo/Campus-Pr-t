@@ -5,6 +5,12 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL ?? "" });
+// L'adresse fournie par Prisma Postgres se termine par sslmode=require.
+// La bibliothèque pg traite déjà « require » comme « verify-full » (connexion chiffrée
+// et certificat vérifié), mais affiche un avertissement car ce sens changera.
+// On écrit donc verify-full directement : même sécurité, sans avertissement.
+const adresse = (process.env.DATABASE_URL ?? "").replace("sslmode=require", "sslmode=verify-full");
+
+const adapter = new PrismaPg({ connectionString: adresse });
 
 export const prisma = new PrismaClient({ adapter });
