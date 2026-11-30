@@ -64,4 +64,4 @@ Prérequis : Node.js 20 ou plus récent, npm et une base PostgreSQL (par exemple
 - `lib/requetes.ts` : lectures dans la base
 - `lib/regles.ts` : règles de gestion RG-01 à RG-08 (disponibilité, validations)
 - `lib/types.ts` : types utilisés par les composants
-- `docs/` : analyse (Analyse_CampusPret.pdf) et croquis
+- `docs/` : analyse (Analyse_CampusPret.pdf), croquis, document de synthèse (CampusPret_Document_synthese.pdf) et captures des tests (`docs/captures/`)
