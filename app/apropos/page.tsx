@@ -19,7 +19,7 @@ export default function APropos() {
         cégep. Elle a été réalisée dans le cadre du projet de synthèse du cours Programmation avancée (420-VA9-LP).
       </p>
       <p>
-        <span className="font-semibold">Développeur :</span> Parfait Akakpo
+        <span className="font-semibold">Développeur :</span> Irénée Parfait Akakpo
       </p>
       <div>
         <h2 className="mb-3 text-xl font-semibold">Technologies utilisées</h2>

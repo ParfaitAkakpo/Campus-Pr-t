@@ -33,7 +33,7 @@ export default function PiedDePage() {
         <div className="text-sm">
           <p className="font-semibold text-white">Projet de synthèse</p>
           <p className="mt-2">Programmation avancée (420-VA9-LP)</p>
-          <p>Réalisé par Parfait Akakpo</p>
+          <p>Réalisé par Irénée Parfait Akakpo</p>
         </div>
       </div>
       <p className="border-t border-white/15 py-3 text-center text-xs">
